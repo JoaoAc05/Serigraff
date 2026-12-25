@@ -16,9 +16,25 @@ async function jersey(el,studio=false){
  c.fillStyle='#183465';c.fillRect(0,0,2048,2048);
  c.fillStyle='#537ac0';c.fillRect(0,1868,1600,13);c.fillRect(0,1985,1024,14);
  const logo=new Image();logo.src=document.querySelector('.brand img').src;await logo.decode();
- c.globalCompositeOperation='screen';c.drawImage(logo,381,225,278,278);
+ // A imagem de perfil tem um brilho neutro. Use apenas o símbolo colorido
+ // como máscara da estampa, sem somar a luminosidade do fundo ao tecido.
+ const mark=document.createElement('canvas');mark.width=mark.height=278;
+ const ink=mark.getContext('2d');ink.drawImage(logo,0,0,278,278);
+ const pixels=ink.getImageData(0,0,278,278),rgba=pixels.data;
+ for(let i=0;i<rgba.length;i+=4){
+   const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
+   const chroma=Math.max(r,g,b)-Math.min(r,g,b);
+   rgba[i+3]=Math.min(255,Math.max(0,(chroma-28)*8));
+ }
+ ink.putImageData(pixels,0,0);
+ // Contorno de impressão fino e sólido, restrito ao desenho.
+ const edge=document.createElement('canvas');edge.width=edge.height=278;
+ const outline=edge.getContext('2d');
+ for(let i=0;i<12;i++)outline.drawImage(mark,2.5*Math.cos(i*Math.PI/6),2.5*Math.sin(i*Math.PI/6));
+ outline.globalCompositeOperation='source-in';outline.fillStyle='#ffffff';outline.fillRect(0,0,278,278);
+ c.drawImage(edge,381,225);c.drawImage(mark,381,225);
  c.globalCompositeOperation='source-over';c.fillStyle='white';c.textAlign='center';c.font='bold 102px Manrope';c.fillText('SERIGRAFF',520,620);
- c.font='bold 34px Manrope';c.fillText('U N I F O R M E S',520,690);c.fillText('SERIGRAFF',1536,222);
+ c.font='bold 34px Manrope';c.fillText('U N I F O R M E S',520,690);c.fillText('SERIGRAFF',1536,338);
  const map=new T.CanvasTexture(tex);map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  const cloth=new T.MeshStandardMaterial({map,normalMap:normal,normalScale:new T.Vector2(.64,-.64),side:T.DoubleSide,roughness:.70});
  const top=new T.Mesh(geo,cloth),scene=new T.Scene(),camera=new T.OrthographicCamera(-.345,.345,.345,-.345,.01,10);camera.position.z=2;
