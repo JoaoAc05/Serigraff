@@ -20,3 +20,10 @@ Confirme o telefone em nav.js e o link escolar em index.html, o endereço, horá
 2. Em Settings → Pages, escolha GitHub Actions.
 3. Envie a versão aprovada à branch main ou execute o fluxo manualmente em Actions. A etapa de SEO utiliza a URL fornecida pelo Pages.
 4. Após o deploy, confira o link do site, navegação, compartilhamento e sitemap. Consulte INSTRUCOES-SEO.md.
+
+## Versão 9
+atelier.js constrói carretéis e uma interpretação vetorial em relevo do S da Serigraff. As duas cenas são carregadas sob demanda, com controle por arraste e setas. Sem WebGL, as seções preservam o conteúdo e exibem o símbolo estático. A pendência de licença do modelo da camiseta de abertura permanece.
+gallery.js amplia as artes em uma janela de diálogo e monta o pedido a partir do nome e do link da publicação. Use data-kind="kit", "sport" ou "long" nos artigos da galeria. As artes existentes mostram frente e costas em uma única imagem. Confirme com a Serigraff o fluxo de aprovação, as opções de produto e as artes antes de publicar.
+
+## Versão 11
+As três cenas 3D acompanham a rolagem no desktop e no celular, independentemente das preferências do sistema e das escolhas salvas em versões anteriores.

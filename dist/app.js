@@ -35,9 +35,10 @@ function draw(ctx,rear){
  const mid=[.53,.50,.47][+cut.value],small=!rear&&(type.selectedIndex===0||+cut.value===2);
  const here=logo&&$('side').selectedIndex===+rear;
  ctx.save();ctx.scale(1024,1024);ctx.fillStyle=inks[ink];ctx.textAlign='center';
- ctx.font='bold '+(small?.024:.047)+'px Arial';
+ const font=$('fontStyle').selectedIndex;
+ ctx.font=(font===1?'italic ':'')+'bold '+(small?.024:.047)+'px '+(font===2?'Georgia,serif':'Arial');
  ctx.fillText(nameInput.value.toUpperCase(),mid+(small?.11:0),small?(here?.405:.28):.32,small?.17:.36);
- if(rear&&num.value){ctx.font='bold .115px Arial';ctx.fillText(num.value,mid,.45,.34)}
+ if(rear&&num.value){ctx.font=(font===1?'italic ':'')+'bold .115px '+(font===2?'Georgia,serif':'Arial');ctx.fillText(num.value,mid,.45,.34)}
  if(here){const b=bounds();ctx.drawImage(logo,b.x,b.y,b.width,b.height)}
  ctx.restore()
 }
@@ -56,7 +57,8 @@ function show(){
  $('tip').textContent=here?'Arraste a logo ou use os controles de posição.':logo?'Logo aplicada em '+$('side').value.toLowerCase()+'.':'Prévia ilustrativa · '+base;
  preview.style.cursor=here?'move':'default';preview.style.touchAction=here?'none':'pan-y';
  const b=bounds();
- message=['Olá, Serigraff! Gostaria de um orçamento.',type.value+' • '+cut.selectedOptions[0].text,'Cor da peça: '+base,'Malha: '+fabric.value,'Estampa: '+ink,nameInput.value.trim(),num.value&&$('labelText').textContent+' '+num.value,file&&('Logo: '+file.name+' • '+$('side').value+' • largura aproximada '+Math.round(b.width*100)+'% da prévia • posição '+$('x').value+'%, '+$('y').value+'%')].filter(Boolean).join('\n');
+ const qty=$('qty');qty.value=qty.value.replace(/\D/g,'').replace(/^0+/,'');
+ message=['Olá, Serigraff! Gostaria de um orçamento.',type.value+' • '+cut.selectedOptions[0].text,'Cor da peça: '+base,'Malha: '+fabric.value,'Estampa: '+ink,'Letra: '+$('fontStyle').value,qty.value&&('Quantidade: '+qty.value),nameInput.value.trim(),num.value&&$('labelText').textContent+' '+num.value,file&&('Logo: '+file.name+' • '+$('side').value+' • largura aproximada '+Math.round(b.width*100)+'% da prévia • posição '+$('x').value+'%, '+$('y').value+'%')].filter(Boolean).join('\n');
  $('order').href=wa(message);
  if(source.naturalWidth)draw(preview.getContext('2d'),back)
 }
@@ -115,6 +117,7 @@ if(navigator.canShare?.({files:[new File(['a'],'teste.png',{type:'image/png'})]}
  await navigator.share({files,text:message,title:'Orçamento Serigraff'})
  }catch(e){if(e.name!=='AbortError')$('help').textContent='Este aparelho não compartilhou os arquivos. '+help}
  }}
+$('fontStyle').onchange=$('qty').oninput=show;
 source.onload=show;choose(0);
 
 // Keep the live preview above the form when the phone keyboard resizes the visual viewport.
