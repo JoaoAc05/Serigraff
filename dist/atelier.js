@@ -9,37 +9,115 @@
     parent.add(obj);
     return obj;
   }
+  // Uma textura contínua para os três carretéis. As voltas terminam na
+  // mesma altura em que começam, evitando uma emenda durante a rotação.
   function threadMap() {
-    const tex = document.createElement("canvas");
-    tex.width = 1024;
-    tex.height = 512;
-    const c = tex.getContext("2d");
-    c.fillStyle = "#ddd";
-    c.fillRect(0, 0, 1024, 512);
-    for (const d of [-1, 1])
-      for (let j = -250; j < 780; j += 3) {
-        c.strokeStyle = j % 2 ? "#ffffff80" : "#33333350";
-        c.beginPath();
-        c.moveTo(0, j);
-        c.lineTo(1024, j + d * 192);
-        c.stroke();
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#999";
+    ctx.fillRect(0, 0, 1024, 512);
+    let seed = 27;
+    function random() {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    }
+
+    for (let layer = 0; layer < 6; layer++) {
+      const phase = layer * 2.4;
+      const lift = layer < 2 ? 3 : 23 + layer * 3;
+      for (let y = -48; y < 562; y += 2.8 + random() * 2) {
+        ctx.beginPath();
+        for (let x = 0; x <= 1024; x += 16) {
+          const angle = (x * Math.PI) / 512 + phase;
+          ctx.lineTo(x, y + lift * Math.sin(angle) + 1.6 * Math.cos(angle * 3));
+        }
+        ctx.lineWidth = 3.1;
+        ctx.strokeStyle = "rgba(12,14,32,.63)";
+        ctx.stroke();
+        ctx.lineWidth = 1.55;
+        ctx.strokeStyle = "rgba(255,255,255," + (0.48 + random() * 0.5) + ")";
+        ctx.stroke();
       }
-    const t = new T.CanvasTexture(tex);
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.repeat.set(2, 1);
-    t.anisotropy = 4;
-    return t;
+    }
+    const edge = ctx.createLinearGradient(0, 0, 0, 512);
+    for (const [stop, opacity] of [[0, 0.8], [0.07, 0], [0.93, 0], [1, 0.8]]) {
+      edge.addColorStop(stop, "rgba(0,0,0," + opacity + ")");
+    }
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, 1024, 512);
+    const map = new T.CanvasTexture(canvas);
+    map.wrapS = T.RepeatWrapping;
+    map.anisotropy = 4;
+    return map;
   }
+
+  // Etiqueta anular com o centro vazado para o eixo.
+  function reelLabel(color) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    ctx.translate(256, 256);
+    ctx.fillStyle = "#faf7ee";
+    ctx.fillRect(-256, -256, 512, 512);
+    for (const [radius, width, ink] of [[238, 28, color], [210, 5, "#102646"], [90, 12, color]]) {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#102646";
+    ctx.font = "bold 55px Arial, sans-serif";
+    ctx.textAlign = "center";
+    for (let side = 0; side < 2; side++) {
+      ctx.save();
+      ctx.rotate(-1.16);
+      for (const letter of "SERIGRAFF") {
+        ctx.fillText(letter, 0, -131);
+        ctx.rotate(0.29);
+      }
+      ctx.restore();
+      ctx.fillStyle = color;
+      ctx.fillRect(122, -10, 64, 20);
+      ctx.fillStyle = "#102646";
+      ctx.rotate(Math.PI);
+    }
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 8;
+    return mat(0xffffff, { map, roughness: 0.75 });
+  }
+
   function reels(root) {
-    const map = threadMap(),
-      ivory = mat(0xf4eee1),
-      inner = mat(0x514841),
-      items = [];
+    const map = threadMap();
+    const items = [];
+    const ivory = mat(0xd3cabb, { roughness: 0.45 });
+    const inner = mat(0x35291f);
+    const lathe = (profile) =>
+      new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 96);
+
+    // Perfil torneado com bordas arredondadas, flange e tubo oco.
+    const yarn = lathe(Array.from({ length: 101 }, (_, index) => {
+      const v = index / 100;
+      const shoulder = Math.pow(Math.abs(2 * v - 1), 18);
+      const radius = 0.474 - 0.034 * v - 0.053 * shoulder + 0.002 * Math.sin(index * 1.7);
+      return [radius, 1.66 * v - 0.83];
+    }));
+    const cap = lathe([
+      [0.105, 0.817], [0.48, 0.817], [0.508, 0.824], [0.515, 0.837],
+      [0.515, 0.873], [0.509, 0.886], [0.493, 0.892], [0.122, 0.892],
+      [0.105, 0.878], [0.105, 0.817],
+    ]);
+    const core = lathe([[0.105, 0.82], [0.105, -0.82]]);
+    const label = new T.RingGeometry(0.125, 0.476, 96);
+    const trim = new T.TorusGeometry(0.514, 0.009, 8, 96);
     const shadow = document.createElement("canvas");
     shadow.width = shadow.height = 128;
     const ctx = shadow.getContext("2d"),
       gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gradient.addColorStop(0, "rgba(12,30,68,.36)");
+    gradient.addColorStop(0, "rgba(12,30,68,.55)");
     gradient.addColorStop(1, "rgba(12,30,68,0)");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 128, 128);
@@ -48,65 +126,55 @@
       transparent: true,
       depthWrite: false,
     });
-    const path = [
-      [0.39, -0.85],
-      [0.46, -0.81],
-      [0.475, -0.73],
-      [0.457, -0.5],
-      [0.46, -0.15],
-      [0.46, 0.24],
-      [0.443, 0.65],
-      [0.43, 0.78],
-      [0.402, 0.82],
-      [0.15, 0.85],
-    ].map(([x, y]) => new T.Vector2(x, y));
-    for (const [i, col] of [0xef5936, 0x2459cb, 0x13a483].entries()) {
+    const plane = new T.PlaneGeometry(1.68, 1.5);
+    for (const [i, col] of [0xff6035, 0x276bed, 0x12bb94].entries()) {
       const reel = new T.Group();
       items.push(reel);
       root.add(reel);
-      reel.position.set((i - 1) * 1.17, i === 1 ? 0.16 : -0.09, i === 1 ? 0.39 : -0.1);
-      const ground = add(
-        root,
-        new T.PlaneGeometry(1.52, 0.97),
-        shade,
-        (i - 1) * 1.03,
-        -0.885,
-        reel.position.z,
-      );
+      const scale = i === 1 ? 1.06 : 0.82;
+      const tilt = [0.17, -0.085, -0.19][i];
+      const height = 0.89 * Math.cos(tilt) + 0.51 * Math.abs(Math.sin(tilt));
+      reel.position.set((i - 1) * 1.17, height * scale - 0.88, i === 1 ? 0.39 : -0.1);
+      reel.scale.setScalar(scale);
+      reel.rotation.z = tilt;
+
+      const x = reel.position.x + 0.89 * scale * Math.sin(tilt);
+      const ground = add(root, plane, shade, x, -0.89, reel.position.z);
       ground.rotation.x = -Math.PI / 2;
-      reel.scale.setScalar(i === 1 ? 1.06 : 0.82);
-      reel.rotation.z = [0.21, -0.1, -0.25][i];
-      add(
-        reel,
-        new T.LatheGeometry(path, 80),
-        mat(col, { map, bumpMap: map, bumpScale: 0.018, roughness: 0.52 }),
-      );
+      ground.scale.setScalar(scale);
+
+      const thread = mat(col, { map, bumpMap: map, bumpScale: 0.009, roughness: 0.37 });
+      const band = mat(col);
+      const print = reelLabel("#" + col.toString(16).padStart(6, "0"));
+      add(reel, yarn, thread);
+      add(reel, core, inner);
       for (const sign of [-1, 1]) {
-        const disk = add(reel, new T.CylinderGeometry(0.51, 0.51, 0.068, 64), ivory, 0, sign * 0.858);
-        const rim = add(reel, new T.TorusGeometry(0.49, 0.024, 10, 64), ivory, 0, sign * 0.88);
-        rim.rotation.x = Math.PI / 2;
-        add(reel, new T.CylinderGeometry(0.116, 0.116, 0.014, 48), inner, 0, sign * 0.897);
-        add(reel, new T.CylinderGeometry(0.045, 0.045, 0.014, 28), mat(col), 0.29, sign * 0.897);
+        const end = new T.Group();
+        end.rotation.x = sign === 1 ? 0 : Math.PI;
+        reel.add(end);
+        add(end, cap, ivory);
+        add(end, trim, band, 0, 0.855).rotation.x = Math.PI / 2;
+        add(end, label, print, 0, 0.894).rotation.x = -Math.PI / 2;
       }
     }
     const curve = new T.CatmullRomCurve3(
       [
-        [-0.44, -0.31, 0.53],
-        [-0.35, -0.43, 0.93],
-        [0.47, -0.78, 1.05],
-        [0.7, -0.95, 0.8],
-        [0.04, -1.08, 0.63],
-        [-1.21, -0.81, 0.84],
-        [-1.73, -0.79, 1.04],
-        [-1.3, -1.07, 1.12],
-        [0.7, -1.04, 1.28],
-        [1.98, -0.84, 0.95],
+        [-0.46, -0.31, 0.52],
+        [-0.53, -0.53, 0.87],
+        [-0.74, -0.88, 0.99],
+        [-1.48, -0.88, 0.65],
+        [-1.78, -0.88, 0.78],
+        [-1.49, -0.88, 1.16],
+        [-0.69, -0.88, 1.13],
+        [0.53, -0.88, 1.02],
+        [1.23, -0.88, 0.58],
+        [1.82, -0.88, 0.68],
       ].map((p) => new T.Vector3(...p)),
     );
     const line = add(root, new T.TubeGeometry(curve, 200, 0.014, 8, false), mat(0x265bc5));
     return (t, turn) => {
-      root.rotation.x = 0.28;
-      root.position.y = 0.13;
+      root.rotation.x = 0.36;
+      root.position.y = 0.231;
       items.forEach((v, i) => (v.rotation.y = t * (i === 1 ? 8 : -5) + turn));
       line.geometry.setDrawRange(0, 48 * Math.floor(60 + 140 * t));
     };
